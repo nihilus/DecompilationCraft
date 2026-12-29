@@ -1,0 +1,67 @@
+# DecompilationCraft LibMatch-style (FLIRT-compatible format) signature database (.siglist format).
+# One signature per line: pattern=<hex bytes, ?? = wildcard byte, ?F/4? =
+# wildcard nibble> name=<library name> module=<library module>
+# Patterns are anchored at the function start and only rename sub_* names.
+# Verified shapes: the glibc x86-64 _start prologue (main address is the
+# trailing imm64 wildcard) and the PLT0 dynamic-linker resolver stub.
+pattern=31ED4989D15E4889E24883E4F050544531C031C948C7C7???????????????? name=_start module=glibc
+pattern=FF25???????? name=_dl_runtime_resolve module=ld64
+# (removed bogus 3-byte __libc_start_main pattern: 4889E5 alone matches every function prologue)
+# Common optimized libc routines (x86-64). Branch-offset bytes are ??
+# wildcards. CET builds start F3 0F 1E FA (endbr64); the non-CET twin
+# of each ERMS pattern below covers pre-CET builds of the same code.
+# strlen, SSE2 form (glibc strlen-sse2.S): endbr64; pxor xmm0,xmm0;
+# pxor xmm1,xmm0; pxor xmm2,xmm0 (16-byte-at-a-time zero scan).
+pattern=F30F1EFA660FEFC0660FEFC9660FEFD2 name=strlen module=glibc proto="size_t strlen(const char *s)" header=<string.h>
+# strlen, byte loop (glibc sysdeps/generic/strlen.c shape, -Os):
+# mov rdi,rax; cmpb $0,(rax); je done; inc rax; jmp loop; sub rdi,rax.
+pattern=4889F880380074??48FFC0EB??4829F8C3 name=strlen module=glibc
+# strlen, byte loop (-O2 generic shape): cmpb $0,(rdi); je done;
+# mov rdi,rax (the je distinguishes it from the strcat dest scan).
+pattern=803F0074??4889F8 name=strlen module=glibc
+# strlen, word-at-a-time (generic strlen.c): mov rdi,rax; test $7,dil;
+# jne align-loop, then the 0x0101../0x8080.. magic test in the loop
+# (pattern stops at the align test, whose offset varies by compiler).
+pattern=4889F840F6C70775?? name=strlen module=glibc
+# memcpy, ERMS form (glibc __memcpy_erms): endbr64; mov rdi,rax;
+# test rdx,rdx; je done; mov rdx,rcx; rep movsb (F3 A4).
+pattern=F30F1EFA4889F84885D274??4889D1F3A4 name=memcpy module=glibc proto="void *memcpy(void *dest, const void *src, size_t n)" header=<string.h>
+# memcpy, ERMS form without endbr64 (pre-CET __memcpy_erms, as above).
+pattern=4889F84885D274??4889D1F3A4 name=memcpy module=glibc
+# memcpy, rep movsq form (musl/generic word copy): mov rdi,rax;
+# mov rdx,rcx; shr $3,rcx; rep movsq (F3 48 A5).
+pattern=4889F84889D148C1E903F348A5 name=memcpy module=glibc
+# memcpy, generic rep movsb form: mov rdx,rcx; rep movsb (F3 A4);
+# mov rdi,rax; ret (no overlap check, unlike memmove ERMS below).
+pattern=4889D1F3A44889F8C3 name=memcpy module=glibc
+# memmove, ERMS form (glibc __memmove_erms): endbr64; mov rdi,rax;
+# test rdx,rdx; je done; mov rdx,rcx; cmp rsi,rdi (overlap check
+# distinguishes it from memcpy above, which has F3 A4 here).
+pattern=F30F1EFA4889F84885D274??4889D14839F7 name=memmove module=glibc
+# memmove, ERMS form without endbr64 (pre-CET __memmove_erms, as above).
+pattern=4889F84885D274??4889D14839F7 name=memmove module=glibc
+# memset, ERMS form (glibc __memset_erms): endbr64; test rdx,rdx;
+# je done; mov rdx,rcx; movzbl sil,eax; mov rdi,rdx; rep stosb (F3 AA).
+pattern=F30F1EFA4885D274??4889D1400FB6C64889FAF3AA name=memset module=glibc
+# memset, ERMS form without endbr64 (pre-CET __memset_erms, as above).
+pattern=4885D274??4889D1400FB6C64889FAF3AA name=memset module=glibc
+# memset, generic rep stosb form: mov esi,eax; mov rdx,rcx;
+# rep stosb (F3 AA); mov rdi,rax; ret.
+pattern=89F04889D1F3AA4889F8C3 name=memset module=glibc
+# strcmp, byte loop (glibc sysdeps/generic/strcmp.c shape, -Os):
+# xor ecx,ecx; movzbl (rdi,rcx),eax; movzbl (rsi,rcx),edx;
+# test al,al; je done; inc rcx.
+pattern=31C90FB6040F0FB6140E84C074??48FFC1 name=strcmp module=glibc
+# strcmp, SSE2 form (glibc strcmp-sse2.S): endbr64; mov edi,eax;
+# xor edx,edx; pxor xmm7,xmm7.
+pattern=F30F1EFA89F831D2660FEFFF name=strcmp module=glibc
+# strcpy, byte loop (generic strcpy.c shape, -Os): mov rdi,rax;
+# xor edx,edx; mov (rsi,rdx),cl; mov cl,(rax,rdx).
+pattern=4889F831D28A0C16880C10 name=strcpy module=glibc
+# strcpy, word-at-a-time (glibc strcpy-sse2): endbr64; mov rsi,rcx;
+# and $7,ecx; mov rdi,rdx; je aligned.
+pattern=F30F1EFA4889F183E1074889FA74?? name=strcpy module=glibc
+# strcat, generic form: cmpb $0,(rdi); mov rdi,rax; mov rdi,rcx;
+# je done (dest scan with two copies of dest distinguishes it from
+# the strlen byte loop, which has 74 ?? before the mov).
+pattern=803F004889F84889F974?? name=strcat module=glibc

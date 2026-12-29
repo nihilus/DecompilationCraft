@@ -1,0 +1,3 @@
+EXPORTS
+"?decompile@@YA?AV?$qrefcnt_t@Ucfunc_t@@@@AEBUdecomp_ranges_t@@PEAUhexrays_failure_t@@H@Z"=_Z9decompileRK15decomp_ranges_tP17hexrays_failure_ti
+"?decompile@@YA?AV?$qrefcnt_t@Ucfunc_t@@@@AEBUdecomp_ranges_t@@PEAVqstring@@H@Z"=_Z9decompileRK15decomp_ranges_tP7qstringi

@@ -1,0 +1,9 @@
+# DecompilationCraft plugin manifest.
+# Drop the compiled sample_plugin.so next to this file (see
+# plugins/examples/sample_plugin.rs) and the host picks both up when it
+# scans the plugins/ directory.
+name=sample-annotator
+version=1.0
+kind=native
+entry=sample_plugin.so
+enabled=true
